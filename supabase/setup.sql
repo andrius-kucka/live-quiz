@@ -51,6 +51,27 @@ alter table quiz_private.answers enable row level security;
 
 revoke all on all tables in schema quiz_private from public, anon, authenticated;
 
+create function quiz_private.reveal_if_ready(p_code text) returns void
+language sql set search_path = '' as $$
+  update quiz_private.games g
+  set phase = 'results'
+  where g.code = p_code and g.phase = 'question'
+    and (
+      pg_catalog.clock_timestamp() >= g.started_at + g.duration_seconds * interval '1 second'
+      or (
+        exists (select 1 from quiz_private.players p where p.game_code = g.code)
+        and not exists (
+          select 1 from quiz_private.players p
+          where p.game_code = g.code and not exists (
+            select 1 from quiz_private.answers a
+            where a.game_code = p.game_code and a.user_id = p.user_id and a.question_id = g.question_id
+          )
+        )
+      )
+    );
+$$;
+revoke all on function quiz_private.reveal_if_ready(text) from public, anon, authenticated;
+
 create function public.quiz_create_game() returns text
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -150,6 +171,7 @@ begin
     else 0 end;
   insert into quiz_private.answers (game_code, user_id, question_id, choice, points)
     values (p_code, auth.uid(), p_question_id, p_choice, v_points);
+  perform quiz_private.reveal_if_ready(p_code);
 exception when unique_violation then
   raise exception 'You already answered this question';
 end;
@@ -163,12 +185,14 @@ declare
   v_host boolean;
   v_result jsonb;
 begin
-  select * into v_game from quiz_private.games where code = p_code;
+  select * into v_game from quiz_private.games where code = p_code for update;
   if not found or auth.uid() is null then raise exception 'Room not found'; end if;
   v_host := v_game.host_id = auth.uid();
   if not v_host and not exists (
     select 1 from quiz_private.players where game_code = p_code and user_id = auth.uid()
   ) then raise exception 'You are not a member of this room'; end if;
+  perform quiz_private.reveal_if_ready(p_code);
+  select * into v_game from quiz_private.games where code = p_code;
   if v_game.question_id is not null then
     select * into v_question from quiz_private.questions where id = v_game.question_id;
   end if;

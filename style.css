@@ -1,5 +1,6 @@
 :root { color-scheme: dark; font-family: system-ui, sans-serif; color: #f5f4ff; background: #100e20; }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: radial-gradient(circle at 75% 0, #392360 0, #100e20 45%); }
 header, main, footer { width: min(100% - 2rem, 68rem); margin-inline: auto; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 2rem 0; }
@@ -13,6 +14,8 @@ h2 { margin-top: 0; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1rem; margin-top: 3rem; }
 .card, .panel { padding: 1.5rem; border: 1px solid #494161; border-radius: 1rem; background: #211c35; }
 .card { display: flex; flex-direction: column; gap: .75rem; }
+.mode-link { color: inherit; text-decoration: none; }
+.mode-link:hover { border-color: #b6ffdc; }
 .card p { line-height: 1.5; margin-top: 0; }
 label { font-weight: 700; font-size: .9rem; }
 input, button { font: inherit; border-radius: .65rem; }
@@ -20,13 +23,17 @@ input { width: 100%; padding: .8rem; color: #fff; background: #100e20; border: 1
 button { padding: .85rem 1rem; border: 0; background: #b6ffdc; color: #122e24; font-weight: 800; cursor: pointer; }
 button:hover { background: #8af3c3; }
 button:disabled { opacity: .6; cursor: wait; }
-button:focus-visible, input:focus-visible { outline: 3px solid #ffcc78; outline-offset: 3px; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #ffcc78; outline-offset: 3px; }
+a { color: #b6ffdc; }
 .card button { margin-top: auto; }
 #notice { margin-bottom: 1.5rem; padding: 1rem; border: 1px solid #ff8e9d; border-radius: .6rem; background: #4a1f30; }
 .game-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1rem; }
 .game-heading h1 { font-size: clamp(2rem, 5vw, 3.5rem); }
 .room { color: #b6ffdc; font-weight: 800; letter-spacing: .12em; }
 .panel { margin-top: 1rem; }
+.invite { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.invite label { flex-basis: 100%; }
+.invite input { flex: 1; min-width: min(100%, 16rem); }
 .answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; margin-top: 1rem; }
 .answer { text-align: left; background: #6554b9; color: white; }
 .answer:hover { background: #7d6acb; }

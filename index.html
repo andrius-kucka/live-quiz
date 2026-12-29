@@ -16,13 +16,23 @@
       <p class="eyebrow">READY TO PLAY?</p>
       <h1>A little friendly competition.</h1>
       <p class="intro">One host, one room code, and a quiz for everyone. Correct answers score more points the faster you answer.</p>
-      <div class="cards">
-        <form id="host-form" class="card">
+      <div id="mode-selector" class="cards">
+        <a class="card mode-link" href="?mode=host">
+          <h2>Host a quiz</h2>
+          <p>Create a room and control the quiz.</p>
+        </a>
+        <a class="card mode-link" href="?mode=join">
+          <h2>Join a game</h2>
+          <p>Enter a room code and play.</p>
+        </a>
+      </div>
+      <div id="mode-content" class="cards" hidden>
+        <form id="host-form" class="card" hidden>
           <h2>Host a quiz</h2>
           <p>Start a room with our prewritten general knowledge quiz.</p>
           <button type="submit" disabled>Create a room</button>
         </form>
-        <form id="join-form" class="card">
+        <form id="join-form" class="card" hidden>
           <h2>Join a game</h2>
           <label for="room-code">Room code</label>
           <input id="room-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit code">
@@ -31,6 +41,7 @@
           <button type="submit" disabled>Join game</button>
         </form>
       </div>
+      <p id="change-mode" hidden><a href="./">Choose a different option</a></p>
     </section>
     <section id="game" hidden aria-live="polite"></section>
   </main>

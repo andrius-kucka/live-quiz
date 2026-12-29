@@ -1,10 +1,14 @@
 import { ensureSession } from "./auth.mjs";
+import { participantLink, shouldResumeRoom } from "./links.mjs";
 
 const notice = document.querySelector("#notice");
 const home = document.querySelector("#home");
 const game = document.querySelector("#game");
 const hostForm = document.querySelector("#host-form");
 const joinForm = document.querySelector("#join-form");
+const params = new URLSearchParams(window.location.search);
+const mode = params.get("mode");
+const inviteCode = params.get("code");
 
 let client;
 let roomCode;
@@ -15,6 +19,20 @@ let busy = false;
 let clockOffset = 0;
 let refreshSequence = 0;
 let pollError = false;
+
+if (mode === "host" || mode === "join") {
+  document.querySelector("#mode-selector").hidden = true;
+  document.querySelector("#mode-content").hidden = false;
+  document.querySelector("#change-mode").hidden = false;
+  (mode === "host" ? hostForm : joinForm).hidden = false;
+}
+if (mode === "join" && inviteCode) {
+  if (/^\d{6}$/.test(inviteCode)) {
+    document.querySelector("#room-code").value = inviteCode;
+  } else {
+    showError("Invalid invitation link. Please enter the six-digit room code.");
+  }
+}
 
 function showError(message) {
   notice.textContent = message;
@@ -82,6 +100,7 @@ function leaderboard(players, finished) {
 
 function leaveRoom() {
   sessionStorage.removeItem("quizRoom");
+  sessionStorage.removeItem("quizRole");
   clearTimeout(pollTimer);
   roomCode = undefined;
   latestState = undefined;
@@ -89,6 +108,28 @@ function leaveRoom() {
   game.hidden = true;
   home.hidden = false;
   clearError();
+}
+
+function invitation(code) {
+  const url = participantLink(window.location.href, code);
+  const panel = element("div", undefined, "panel invite");
+  const label = element("label", "Participant link");
+  label.htmlFor = "participant-link";
+  const input = element("input");
+  input.id = "participant-link";
+  input.type = "url";
+  input.value = url;
+  input.readOnly = true;
+  const copy = button("Copy link", async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      copy.textContent = "Copied!";
+    } catch (error) {
+      showError(`Could not copy the link: ${error.message}. Select the link and copy it manually.`);
+    }
+  });
+  panel.append(label, input, copy);
+  return panel;
 }
 
 function render(state) {
@@ -113,9 +154,8 @@ function render(state) {
     panel.append(timer);
     if (state.host) {
       panel.append(element("p", `${state.answer_count} of ${state.players.length} players answered.`, "muted"));
-      panel.append(button("Reveal answer", () => hostAction("reveal")));
     } else if (state.answered) {
-      panel.append(element("p", "Answer submitted. Wait for the host to reveal the results."));
+      panel.append(element("p", "Answer submitted. Results will appear when everyone has answered or time runs out."));
     } else {
       const answers = element("div", undefined, "answers");
       state.question.choices.forEach((choice, index) => {
@@ -141,7 +181,10 @@ function render(state) {
     leaveRoom();
   });
   leave.className = "leave";
-  game.replaceChildren(heading, panel, leaderboard(state.players, state.phase === "finished"), leave);
+  const sections = [heading];
+  if (state.host && state.phase !== "finished") sections.push(invitation(state.code));
+  sections.push(panel, leaderboard(state.players, state.phase === "finished"), leave);
+  game.replaceChildren(...sections);
   updateTimer();
 }
 
@@ -150,7 +193,7 @@ function updateTimer() {
   if (!timer || !latestState?.started_at) return;
   const ends = Date.parse(latestState.started_at) + latestState.duration_seconds * 1000;
   const seconds = Math.max(0, Math.ceil((ends - (Date.now() + clockOffset)) / 1000));
-  timer.textContent = seconds ? `${seconds} seconds remaining` : "Time is up. Waiting for the host.";
+  timer.textContent = seconds ? `${seconds} seconds remaining` : "Time is up. Showing results...";
   if (!seconds) document.querySelectorAll(".answer").forEach((item) => { item.disabled = true; });
 }
 
@@ -184,9 +227,10 @@ async function poll() {
   }
 }
 
-async function enterRoom(code) {
+async function enterRoom(code, role) {
   roomCode = code;
   sessionStorage.setItem("quizRoom", code);
+  if (role) sessionStorage.setItem("quizRole", role);
   home.hidden = true;
   game.hidden = false;
   lastRendered = "";
@@ -212,7 +256,7 @@ hostForm.addEventListener("submit", (event) => {
   runAction(async () => {
     await ensureSession(client);
     const code = await rpc("quiz_create_game");
-    await enterRoom(code);
+    await enterRoom(code, "host");
   });
 });
 
@@ -223,7 +267,7 @@ joinForm.addEventListener("submit", (event) => {
     const code = document.querySelector("#room-code").value.trim();
     const nickname = document.querySelector("#nickname").value.trim();
     await rpc("quiz_join_game", { p_code: code, p_nickname: nickname });
-    await enterRoom(code);
+    await enterRoom(code, "join");
   });
 });
 
@@ -244,7 +288,8 @@ async function initialize() {
     hostForm.querySelector("button").disabled = false;
     joinForm.querySelector("button").disabled = false;
     const savedRoom = sessionStorage.getItem("quizRoom");
-    if (savedRoom) {
+    const savedRole = sessionStorage.getItem("quizRole");
+    if (shouldResumeRoom(savedRoom, savedRole, mode, inviteCode)) {
       try {
         await enterRoom(savedRoom);
       } catch (error) {
