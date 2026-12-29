@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Quiz</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header><span class="brand">LIVE QUIZ</span><span class="tagline">Play together, wherever you are.</span></header>
+  <main>
+    <div id="notice" role="alert" hidden></div>
+    <section id="home">
+      <p class="eyebrow">READY TO PLAY?</p>
+      <h1>A little friendly competition.</h1>
+      <p class="intro">One host, one room code, and a quiz for everyone. Correct answers score more points the faster you answer.</p>
+      <div class="cards">
+        <form id="host-form" class="card">
+          <h2>Host a quiz</h2>
+          <p>Start a room with our prewritten general knowledge quiz.</p>
+          <button type="submit" disabled>Create a room</button>
+        </form>
+        <form id="join-form" class="card">
+          <h2>Join a game</h2>
+          <label for="room-code">Room code</label>
+          <input id="room-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="6-digit code">
+          <label for="nickname">Nickname</label>
+          <input id="nickname" maxlength="24" required placeholder="Your name" autocomplete="nickname">
+          <button type="submit" disabled>Join game</button>
+        </form>
+      </div>
+    </section>
+    <section id="game" hidden aria-live="polite"></section>
+  </main>
+  <footer>Built for friendly competition.</footer>
+</body>
+</html>
