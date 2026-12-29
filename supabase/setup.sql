@@ -87,7 +87,7 @@ begin
   if exists (select 1 from quiz_private.players where game_code = p_code and user_id = auth.uid()) then
     return;
   end if;
-  if v_game.phase <> 'waiting' then raise exception 'This game has already started'; end if;
+  if v_game.phase = 'finished' then raise exception 'This game has already ended'; end if;
   insert into quiz_private.players (game_code, user_id, nickname) values (p_code, auth.uid(), v_name);
 exception when unique_violation then
   raise exception 'That nickname is already in use in this room';

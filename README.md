@@ -6,6 +6,10 @@ answers, and advances through a prewritten quiz. Correct answers receive up to
 1,000 points based on the time the server receives the answer. Incorrect and
 missed answers score zero.
 
+Players can join until the quiz ends. A late arrival can answer the current
+question if time remains; earlier questions score zero. If a browser cannot
+retain a player session, enable its site storage and retry before joining.
+
 ## Set up Supabase
 
 1. Create a Supabase project and wait for it to be ready.
@@ -13,6 +17,8 @@ missed answers score zero.
    Consider configuring CAPTCHA and rate limits before sharing publicly.
 3. Open the SQL Editor and run `supabase/setup.sql` once in this new project.
    The script creates the quiz tables, sample questions and server functions.
+   For a project initialized with the original version of `setup.sql`, run
+   `supabase/allow-late-joins.sql` instead to update the join function.
 4. In the project's API settings, find the project URL and **publishable key**
    (or legacy **anon** key). Put them in `config.js`. These values are public.
    Never use or commit a secret key, `service_role` key, database password or

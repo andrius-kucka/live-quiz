@@ -1,3 +1,5 @@
+import { ensureSession } from "./auth.mjs";
+
 const notice = document.querySelector("#notice");
 const home = document.querySelector("#home");
 const game = document.querySelector("#game");
@@ -100,7 +102,7 @@ function render(state) {
   if (state.phase === "waiting") {
     panel.append(element("h2", state.host ? "Your room is ready" : "You're in!"));
     panel.append(element("p", state.host
-      ? "Share the room code with players. Start when everyone has joined."
+      ? "Share the room code with players. They can join until the quiz ends."
       : "Wait for the host to start the quiz.", "muted"));
     if (state.host) panel.append(button("Start quiz", () => hostAction("start")));
   } else if (state.phase === "question") {
@@ -208,6 +210,7 @@ function hostAction(action) {
 hostForm.addEventListener("submit", (event) => {
   event.preventDefault();
   runAction(async () => {
+    await ensureSession(client);
     const code = await rpc("quiz_create_game");
     await enterRoom(code);
   });
@@ -216,6 +219,7 @@ hostForm.addEventListener("submit", (event) => {
 joinForm.addEventListener("submit", (event) => {
   event.preventDefault();
   runAction(async () => {
+    await ensureSession(client);
     const code = document.querySelector("#room-code").value.trim();
     const nickname = document.querySelector("#nickname").value.trim();
     await rpc("quiz_join_game", { p_code: code, p_nickname: nickname });
@@ -236,12 +240,7 @@ async function initialize() {
   try {
     const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm");
     client = createClient(supabaseUrl, supabasePublishableKey);
-    const { data: { session }, error } = await client.auth.getSession();
-    if (error) throw error;
-    if (!session) {
-      const result = await client.auth.signInAnonymously();
-      if (result.error) throw result.error;
-    }
+    await ensureSession(client);
     hostForm.querySelector("button").disabled = false;
     joinForm.querySelector("button").disabled = false;
     const savedRoom = sessionStorage.getItem("quizRoom");
